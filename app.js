@@ -1,6 +1,6 @@
 // ===== আমার এজেন্ট: ধাপ ১ (চ্যাটবট) =====
 
-const DEFAULT_MODEL = "gemini-3.7-flash";
+const DEFAULT_MODEL = "gemini-3.8-flash";
 const MAX_HISTORY = 20; // শেষ কয়টা মেসেজ AI-কে পাঠানো হবে
 
 const SYSTEM_PROMPT = `তুমি একজন সহায়ক ব্যক্তিগত AI এজেন্ট।
@@ -99,8 +99,11 @@ async function askAI() {
 }
 
 // ---------- মেসেজ পাঠানো ----------
+let busy = false; // উত্তর আসার আগে আরেকটা মেসেজ যাবে না
+
 form.addEventListener("submit", async e => {
   e.preventDefault();
+  if (busy) return;
   const text = input.value.trim();
   if (!text) return;
 
@@ -116,6 +119,7 @@ form.addEventListener("submit", async e => {
   input.value = "";
   input.style.height = "auto";
 
+  busy = true;
   sendBtn.disabled = true;
   const typing = addMessage("ভাবছি...", "bot typing");
 
@@ -142,6 +146,7 @@ form.addEventListener("submit", async e => {
     }
     addMessage("সমস্যা: " + err.message + hint, "error");
   } finally {
+    busy = false;
     sendBtn.disabled = false;
   }
 });
@@ -185,3 +190,10 @@ document.getElementById("clearBtn").onclick = () => {
 // ---------- শুরু ----------
 renderHistory();
 if (!load("apiKey", "")) openSettings();
+
+// অফলাইনেও অ্যাপ খুলবে (service worker)
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(err =>
+    console.log("অফলাইন মোড চালু হয়নি:", err)
+  );
+}
