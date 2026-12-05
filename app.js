@@ -1,0 +1,187 @@
+// ===== আমার এজেন্ট: ধাপ ১ (চ্যাটবট) =====
+
+const DEFAULT_MODEL = "gemini-3.7-flash";
+const MAX_HISTORY = 20; // শেষ কয়টা মেসেজ AI-কে পাঠানো হবে
+
+const SYSTEM_PROMPT = `তুমি একজন সহায়ক ব্যক্তিগত AI এজেন্ট।
+ব্যবহারকারী বাংলা বা বাংলিশে লিখলে বাংলায় উত্তর দেবে, ইংরেজিতে লিখলে ইংরেজিতে।
+উত্তর ছোট, পরিষ্কার আর কাজের রাখবে।
+কোনো তথ্য নিশ্চিত না হলে সেটা সৎভাবে বলবে।`;
+
+// ---------- HTML এলিমেন্ট ----------
+const chatEl = document.getElementById("chat");
+const form = document.getElementById("inputForm");
+const input = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const modal = document.getElementById("settingsModal");
+const apiKeyInput = document.getElementById("apiKeyInput");
+const modelInput = document.getElementById("modelInput");
+
+// ---------- নিরাপদভাবে ফোনে সেভ/লোড ----------
+function load(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : JSON.parse(v);
+  } catch (e) {
+    return fallback;
+  }
+}
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.log("সেভ করা যায়নি:", e);
+  }
+}
+
+let history = load("history", []); // [{role: "user"|"model", text: "..."}]
+
+// ---------- মেসেজ দেখানো ----------
+function escapeHTML(s) {
+  return s.replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+function formatText(s) {
+  // **মোটা লেখা** আর `কোড` সাপোর্ট
+  return escapeHTML(s)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.innerHTML = formatText(text);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+function renderHistory() {
+  chatEl.innerHTML = "";
+  if (history.length === 0) {
+    addMessage("আসসালামু আলাইকুম! আমি আপনার এজেন্ট। কী সাহায্য করতে পারি?", "bot");
+  }
+  history.forEach(m => addMessage(m.text, m.role === "user" ? "user" : "bot"));
+}
+
+// ---------- AI-কে প্রশ্ন পাঠানো ----------
+async function askAI() {
+  const apiKey = load("apiKey", "");
+  const model = load("model", DEFAULT_MODEL);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  const body = {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: history.slice(-MAX_HISTORY).map(m => ({
+      role: m.role,
+      parts: [{ text: m.text }]
+    }))
+  };
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+
+  if (!res.ok) {
+    const msg = data.error ? data.error.message : "অজানা সমস্যা";
+    throw new Error(msg);
+  }
+
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const text = parts.map(p => p.text || "").join("").trim();
+  return text || "(কোনো উত্তর আসেনি)";
+}
+
+// ---------- মেসেজ পাঠানো ----------
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!load("apiKey", "")) {
+    addMessage("আগে ⚙️ সেটিংসে গিয়ে API key দিন।", "error");
+    openSettings();
+    return;
+  }
+
+  history.push({ role: "user", text });
+  save("history", history);
+  addMessage(text, "user");
+  input.value = "";
+  input.style.height = "auto";
+
+  sendBtn.disabled = true;
+  const typing = addMessage("ভাবছি...", "bot typing");
+
+  try {
+    const reply = await askAI();
+    typing.remove();
+    history.push({ role: "model", text: reply });
+    save("history", history);
+    addMessage(reply, "bot");
+  } catch (err) {
+    typing.remove();
+    history.pop(); // ব্যর্থ প্রশ্ন বাদ, যাতে পরে আবার পাঠানো যায়
+    save("history", history);
+    input.value = text;
+    let hint = "";
+    if (/not found|not supported/i.test(err.message)) {
+      hint = "\nমডেলের নাম ভুল হতে পারে, সেটিংসে ঠিক করুন।";
+    } else if (/API key/i.test(err.message)) {
+      hint = "\nAPI key ঠিক আছে কিনা দেখুন।";
+    } else if (/quota|rate/i.test(err.message)) {
+      hint = "\nফ্রি লিমিট শেষ, একটু পরে আবার চেষ্টা করুন।";
+    } else if (/fetch/i.test(err.message)) {
+      hint = "\nইন্টারনেট কানেকশন দেখুন।";
+    }
+    addMessage("সমস্যা: " + err.message + hint, "error");
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
+
+// Enter = পাঠাও, Shift+Enter = নতুন লাইন
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    form.requestSubmit();
+  }
+});
+// লেখার সাথে বক্স বড় হবে
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + "px";
+});
+
+// ---------- সেটিংস ----------
+function openSettings() {
+  apiKeyInput.value = load("apiKey", "");
+  modelInput.value = load("model", DEFAULT_MODEL);
+  modal.classList.remove("hidden");
+}
+document.getElementById("settingsBtn").onclick = openSettings;
+document.getElementById("cancelSettings").onclick = () => modal.classList.add("hidden");
+document.getElementById("saveSettings").onclick = () => {
+  save("apiKey", apiKeyInput.value.trim());
+  save("model", modelInput.value.trim() || DEFAULT_MODEL);
+  modal.classList.add("hidden");
+  addMessage("সেটিংস সেভ হয়েছে ✅", "bot");
+};
+
+// ---------- চ্যাট মুছে ফেলা ----------
+document.getElementById("clearBtn").onclick = () => {
+  if (history.length === 0) return;
+  history = [];
+  save("history", history);
+  renderHistory();
+};
+
+// ---------- শুরু ----------
+renderHistory();
+if (!load("apiKey", "")) openSettings();

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>আমার এজেন্ট</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🤖 আমার এজেন্ট</h1>
+    <div class="header-buttons">
+      <button id="clearBtn" title="চ্যাট মুছুন">🗑️</button>
+      <button id="settingsBtn" title="সেটিংস">⚙️</button>
+    </div>
+  </header>
+
+  <main id="chat"></main>
+
+  <form id="inputForm">
+    <textarea id="userInput" rows="1" placeholder="এখানে লিখুন..."></textarea>
+    <button type="submit" id="sendBtn">➤</button>
+  </form>
+
+  <!-- সেটিংস -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-box">
+      <h2>সেটিংস</h2>
+      <label>Gemini API key</label>
+      <input type="password" id="apiKeyInput" placeholder="আপনার API key পেস্ট করুন">
+      <label>মডেলের নাম</label>
+      <input type="text" id="modelInput">
+      <p class="hint">key শুধু আপনার ফোনের এই ব্রাউজারে সেভ থাকবে।</p>
+      <div class="modal-buttons">
+        <button id="cancelSettings" class="secondary">বাতিল</button>
+        <button id="saveSettings">সেভ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
