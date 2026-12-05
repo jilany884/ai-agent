@@ -138,3 +138,63 @@ header h1 { font-size: 18px; }
   font-size: 15px;
 }
 .modal-buttons button.secondary { background: #475569; }
+
+/* ===== ইমার্জেন্সি ===== */
+.header-buttons .sos { font-size: 22px; }
+.modal-box { max-height: 90vh; overflow-y: auto; }
+.modal-box h3 { margin: 16px 0 8px; font-size: 16px; }
+
+.big-btn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.big-btn.red { background: #dc2626; }
+.big-btn.orange { background: #ea580c; }
+
+#contactList { list-style: none; }
+#contactList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #334155;
+}
+#contactList li span { flex: 1; }
+#contactList li small { color: #94a3b8; display: block; }
+#contactList a, #contactList button {
+  background: #334155;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.empty { color: #94a3b8; font-size: 14px; padding: 6px 0; }
+
+.add-contact { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.add-contact button, .modal-box textarea {
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+}
+.add-contact button { border: none; background: #16a34a; color: #fff; }
+.modal-box textarea {
+  width: 100%;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #e2e8f0;
+  resize: vertical;
+}

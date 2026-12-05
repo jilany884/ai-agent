@@ -10,6 +10,7 @@
   <header>
     <h1>🤖 আমার এজেন্ট</h1>
     <div class="header-buttons">
+      <button id="sosBtn" class="sos" title="ইমার্জেন্সি">🆘</button>
       <button id="clearBtn" title="চ্যাট মুছুন">🗑️</button>
       <button id="settingsBtn" title="সেটিংস">⚙️</button>
     </div>
@@ -38,6 +39,34 @@
     </div>
   </div>
 
+  <!-- ইমার্জেন্সি -->
+  <div id="sosModal" class="modal hidden">
+    <div class="modal-box">
+      <h2>🆘 ইমার্জেন্সি</h2>
+
+      <a href="tel:999" class="big-btn red">📞 999-এ কল করুন</a>
+      <button id="sendSosSms" class="big-btn orange">📍 লোকেশনসহ SMS পাঠান</button>
+      <p id="sosStatus" class="hint"></p>
+
+      <h3>জরুরি কন্টাক্ট</h3>
+      <ul id="contactList"></ul>
+
+      <div class="add-contact">
+        <input type="text" id="contactName" placeholder="নাম (যেমন: আম্মু)">
+        <input type="tel" id="contactNumber" placeholder="নম্বর (01XXXXXXXXX)">
+        <button id="addContact">যোগ করুন</button>
+      </div>
+
+      <label>SMS-এর লেখা</label>
+      <textarea id="sosMessage" rows="2"></textarea>
+
+      <div class="modal-buttons">
+        <button id="closeSos" class="secondary">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
+  <script src="emergency.js"></script>
 </body>
 </html>
