@@ -64,11 +64,12 @@ function renderHistory() {
   history.forEach(m => addMessage(m.text, m.role === "user" ? "user" : "bot"));
 }
 
-// ---------- AI-কে প্রশ্ন পাঠানো ----------
-async function askAI() {
+// ---------- AI-কে প্রশ্ন পাঠানো (লেখা আসতে আসতে দেখাবে) ----------
+// onChunk: নতুন লেখা এলে প্রতিবার ডাকা হবে, এ পর্যন্ত পুরো লেখা সহ
+async function askAI(onChunk) {
   const apiKey = load("apiKey", "");
   const model = load("model", DEFAULT_MODEL);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
   const body = {
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -77,6 +78,10 @@ async function askAI() {
       parts: [{ text: m.text }]
     }))
   };
+  // কম "ভাবতে" বলা, যাতে দ্রুত উত্তর আসে
+  if (load("fastMode", true)) {
+    body.generationConfig = { thinkingConfig: { thinkingLevel: "low" } };
+  }
 
   const res = await fetch(url, {
     method: "POST",
@@ -86,16 +91,55 @@ async function askAI() {
     },
     body: JSON.stringify(body)
   });
-  const data = await res.json();
 
   if (!res.ok) {
-    const msg = data.error ? data.error.message : "অজানা সমস্যা";
+    let msg = "অজানা সমস্যা";
+    try {
+      const data = await res.json();
+      if (data.error) msg = data.error.message;
+    } catch (e) {}
+    // মডেল "thinking" সেটিং না বুঝলে সেটা বাদ দিয়ে আবার চেষ্টা
+    if (/thinking/i.test(msg) && load("fastMode", true)) {
+      save("fastMode", false);
+      return askAI(onChunk);
+    }
     throw new Error(msg);
   }
 
-  const parts = data.candidates?.[0]?.content?.parts || [];
-  const text = parts.map(p => p.text || "").join("").trim();
-  return text || "(কোনো উত্তর আসেনি)";
+  let full = "";
+  function handleLine(line) {
+    if (!line.startsWith("data:")) return;
+    const json = line.slice(5).trim();
+    if (!json) return;
+    try {
+      const data = JSON.parse(json);
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const piece = parts.filter(p => !p.thought).map(p => p.text || "").join("");
+      if (piece) {
+        full += piece;
+        onChunk(full);
+      }
+    } catch (e) {}
+  }
+
+  if (res.body && res.body.getReader) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop(); // অসম্পূর্ণ লাইন পরের বারের জন্য রেখে দাও
+      lines.forEach(handleLine);
+    }
+    handleLine(buffer);
+  } else {
+    (await res.text()).split("\n").forEach(handleLine);
+  }
+
+  return full.trim() || "(কোনো উত্তর আসেনি)";
 }
 
 // ---------- মেসেজ পাঠানো ----------
@@ -122,13 +166,21 @@ form.addEventListener("submit", async e => {
   busy = true;
   sendBtn.disabled = true;
   const typing = addMessage("ভাবছি...", "bot typing");
+  let gotText = false;
 
   try {
-    const reply = await askAI();
-    typing.remove();
+    const reply = await askAI(partial => {
+      if (!gotText) {
+        gotText = true;
+        typing.classList.remove("typing");
+      }
+      typing.innerHTML = formatText(partial);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    });
+    typing.classList.remove("typing");
+    typing.innerHTML = formatText(reply);
     history.push({ role: "model", text: reply });
     save("history", history);
-    addMessage(reply, "bot");
   } catch (err) {
     typing.remove();
     history.pop(); // ব্যর্থ প্রশ্ন বাদ, যাতে পরে আবার পাঠানো যায়
@@ -166,6 +218,7 @@ input.addEventListener("input", () => {
 
 // ---------- সেটিংস ----------
 function openSettings() {
+  if (typeof updatePinSettings === "function") updatePinSettings();
   apiKeyInput.value = load("apiKey", "");
   modelInput.value = load("model", DEFAULT_MODEL);
   modal.classList.remove("hidden");

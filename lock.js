@@ -190,3 +190,6 @@ document.getElementById("savePin").onclick = async () => {
 
 // শুরুতে লক থাকলে PIN ঘরে কার্সর
 if (root.classList.contains("locked")) setTimeout(() => unlockInput.focus(), 100);
+
+// শুরুতেই সেটিংসের PIN অংশ ঠিক অবস্থায় রাখো
+updatePinSettings();
