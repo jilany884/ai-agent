@@ -1,7 +1,7 @@
 // ===== অফলাইন মোড =====
 // নতুন আপডেট দিলে নিচের নম্বরটা এক বাড়িয়ে দেবেন (v2, v3...)
-const CACHE = "agent-v2";
-const FILES = ["./", "index.html", "style.css", "app.js", "emergency.js"];
+const CACHE = "agent-v3";
+const FILES = ["./", "index.html", "style.css", "app.js", "emergency.js", "lock.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

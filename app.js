@@ -189,7 +189,9 @@ document.getElementById("clearBtn").onclick = () => {
 
 // ---------- শুরু ----------
 renderHistory();
-if (!load("apiKey", "")) openSettings();
+if (!load("apiKey", "") && !document.documentElement.classList.contains("locked")) {
+  openSettings();
+}
 
 // অফলাইনেও অ্যাপ খুলবে (service worker)
 if ("serviceWorker" in navigator) {

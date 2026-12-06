@@ -198,3 +198,76 @@ header h1 { font-size: 18px; }
   color: #e2e8f0;
   resize: vertical;
 }
+
+/* ===== অ্যাপ লক ===== */
+.modal { z-index: 20; }
+
+#lockScreen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #0f172a;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.locked #lockScreen { display: flex; }
+
+.lock-box {
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lock-icon { font-size: 48px; }
+.lock-box h2 { font-size: 20px; margin-bottom: 8px; }
+#unlockInput {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 8px;
+}
+#unlockBtn {
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 17px;
+  font-family: inherit;
+}
+#unlockBtn:disabled { background: #475569; }
+#lockSosBtn { margin-top: 24px; }
+.link-btn {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  text-decoration: underline;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+/* লক অবস্থায় ইমার্জেন্সি প্যানেলে শুধু কল/SMS, কন্টাক্ট বদলানো যাবে না */
+.locked .edit-only,
+.locked #contactList button { display: none; }
+
+.pin-actions { display: flex; gap: 8px; margin-top: 6px; }
+.small-btn {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+}
+.small-btn.secondary { background: #475569; }
+.small-btn.hidden, #oldPinWrap.hidden, #newPinWrap.hidden { display: none; }

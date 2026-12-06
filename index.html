@@ -5,12 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>আমার এজেন্ট</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // PIN থাকলে পেজ দেখানোর আগেই লক করে দাও
+    try {
+      if (localStorage.getItem("pinHash")) document.documentElement.classList.add("locked");
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <header>
     <h1>🤖 আমার এজেন্ট</h1>
     <div class="header-buttons">
       <button id="sosBtn" class="sos" title="ইমার্জেন্সি">🆘</button>
+      <button id="lockBtn" title="লক করুন">🔒</button>
       <button id="clearBtn" title="চ্যাট মুছুন">🗑️</button>
       <button id="settingsBtn" title="সেটিংস">⚙️</button>
     </div>
@@ -23,6 +30,20 @@
     <button type="submit" id="sendBtn">➤</button>
   </form>
 
+  <!-- লক স্ক্রিন -->
+  <div id="lockScreen">
+    <div class="lock-box">
+      <div class="lock-icon">🔒</div>
+      <h2>আমার এজেন্ট</h2>
+      <input type="password" id="unlockInput" inputmode="numeric" maxlength="8"
+             placeholder="PIN দিন" autocomplete="off">
+      <button id="unlockBtn">খুলুন</button>
+      <p id="lockMsg" class="hint"></p>
+      <button id="lockSosBtn" class="big-btn red">🆘 ইমার্জেন্সি</button>
+      <button id="forgotPin" class="link-btn">PIN ভুলে গেছি</button>
+    </div>
+  </div>
+
   <!-- সেটিংস -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-box">
@@ -32,9 +53,39 @@
       <label>মডেলের নাম</label>
       <input type="text" id="modelInput">
       <p class="hint">key শুধু আপনার ফোনের এই ব্রাউজারে সেভ থাকবে।</p>
+
+      <h3>🔒 অ্যাপ লক</h3>
+      <p id="pinStatus" class="hint"></p>
+      <div class="pin-actions">
+        <button id="setPinBtn" class="small-btn">PIN সেট করুন</button>
+        <button id="removePinBtn" class="small-btn secondary">PIN বন্ধ করুন</button>
+      </div>
+
       <div class="modal-buttons">
         <button id="cancelSettings" class="secondary">বাতিল</button>
         <button id="saveSettings">সেভ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN সেট/বদল -->
+  <div id="pinModal" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="pinModalTitle">PIN সেট করুন</h2>
+      <div id="oldPinWrap">
+        <label>বর্তমান PIN</label>
+        <input type="password" id="oldPin" inputmode="numeric" maxlength="8">
+      </div>
+      <div id="newPinWrap">
+        <label>নতুন PIN (৪–৮ সংখ্যা)</label>
+        <input type="password" id="newPin" inputmode="numeric" maxlength="8">
+        <label>নতুন PIN আবার দিন</label>
+        <input type="password" id="newPin2" inputmode="numeric" maxlength="8">
+      </div>
+      <p id="pinMsg" class="hint"></p>
+      <div class="modal-buttons">
+        <button id="cancelPin" class="secondary">বাতিল</button>
+        <button id="savePin">ঠিক আছে</button>
       </div>
     </div>
   </div>
@@ -51,14 +102,16 @@
       <h3>জরুরি কন্টাক্ট</h3>
       <ul id="contactList"></ul>
 
-      <div class="add-contact">
+      <div class="add-contact edit-only">
         <input type="text" id="contactName" placeholder="নাম (যেমন: আম্মু)">
         <input type="tel" id="contactNumber" placeholder="নম্বর (01XXXXXXXXX)">
         <button id="addContact">যোগ করুন</button>
       </div>
 
-      <label>SMS-এর লেখা</label>
-      <textarea id="sosMessage" rows="2"></textarea>
+      <div class="edit-only">
+        <label>SMS-এর লেখা</label>
+        <textarea id="sosMessage" rows="2"></textarea>
+      </div>
 
       <div class="modal-buttons">
         <button id="closeSos" class="secondary">বন্ধ করুন</button>
@@ -68,5 +121,6 @@
 
   <script src="app.js"></script>
   <script src="emergency.js"></script>
+  <script src="lock.js"></script>
 </body>
 </html>
