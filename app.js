@@ -66,9 +66,8 @@ function renderHistory() {
 
 // ---------- AI-কে প্রশ্ন পাঠানো (লেখা আসতে আসতে দেখাবে) ----------
 // onChunk: নতুন লেখা এলে প্রতিবার ডাকা হবে, এ পর্যন্ত পুরো লেখা সহ
-async function askAI(onChunk) {
+async function askModel(model, onChunk) {
   const apiKey = load("apiKey", "");
-  const model = load("model", DEFAULT_MODEL);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
   const body = {
@@ -83,7 +82,12 @@ async function askAI(onChunk) {
     body.generationConfig = { thinkingConfig: { thinkingLevel: "low" } };
   }
 
+  // ৪৫ সেকেন্ডে প্রথম উত্তর না এলে থেমে যাবে, অনন্তকাল ঝুলে থাকবে না
+  const controller = new AbortController();
+  let timer = setTimeout(() => controller.abort(), 45000);
+
   const res = await fetch(url, {
+    signal: controller.signal,
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -101,9 +105,11 @@ async function askAI(onChunk) {
     // মডেল "thinking" সেটিং না বুঝলে সেটা বাদ দিয়ে আবার চেষ্টা
     if (/thinking/i.test(msg) && load("fastMode", true)) {
       save("fastMode", false);
-      return askAI(onChunk);
+      return askModel(model, onChunk);
     }
-    throw new Error(msg);
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
   }
 
   let full = "";
@@ -116,6 +122,7 @@ async function askAI(onChunk) {
       const parts = data.candidates?.[0]?.content?.parts || [];
       const piece = parts.filter(p => !p.thought).map(p => p.text || "").join("");
       if (piece) {
+        clearTimeout(timer); // উত্তর আসা শুরু হয়েছে
         full += piece;
         onChunk(full);
       }
@@ -140,6 +147,72 @@ async function askAI(onChunk) {
   }
 
   return full.trim() || "(কোনো উত্তর আসেনি)";
+}
+
+// ---------- মডেল ব্যস্ত থাকলে বিকল্প ব্যবস্থা ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function isBusyError(err) {
+  return [500, 503].includes(err.status) ||
+    /high demand|overloaded|unavailable|try again later/i.test(err.message);
+}
+
+// আপনার key দিয়ে কোন কোন flash মডেল চলে, Google-এর কাছ থেকে জেনে নেওয়া
+async function getBackupModels(mainModel) {
+  const cached = load("backupModels", null);
+  if (cached && Date.now() - cached.time < 24 * 60 * 60 * 1000) {
+    return cached.list.filter(m => m !== mainModel);
+  }
+  try {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+      { headers: { "x-goog-api-key": load("apiKey", "") } }
+    );
+    const data = await res.json();
+    const list = (data.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => m.name.replace("models/", ""))
+      .filter(n => /flash/i.test(n) && !/image|tts|live|audio|embed|native|thinking/i.test(n))
+      // হালকা (lite) মডেলে সাধারণত ভিড় কম, তাই সেগুলো আগে
+      .sort((a, b) => (/lite/i.test(b) ? 1 : 0) - (/lite/i.test(a) ? 1 : 0));
+    save("backupModels", { time: Date.now(), list });
+    return list.filter(m => m !== mainModel);
+  } catch (e) {
+    return [];
+  }
+}
+
+// onStatus: "ভাবছি..." বাবলে কী লেখা দেখাবে
+async function askAI(onChunk, onStatus) {
+  const mainModel = load("model", DEFAULT_MODEL);
+
+  // ১. মূল মডেলে চেষ্টা, ব্যস্ত থাকলে ৩ সেকেন্ড পর আরেকবার
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await askModel(mainModel, onChunk);
+    } catch (err) {
+      if (!isBusyError(err)) throw err;
+      if (attempt === 1) {
+        onStatus("মডেল এখন ব্যস্ত, আবার চেষ্টা করছি...");
+        await sleep(3000);
+      }
+    }
+  }
+
+  // ২. অন্য মডেলে চেষ্টা
+  const backups = (await getBackupModels(mainModel)).slice(0, 3);
+  for (const model of backups) {
+    onStatus(`অন্য মডেলে চেষ্টা করছি (${model})...`);
+    try {
+      return await askModel(model, onChunk);
+    } catch (err) {
+      if (!isBusyError(err) && err.status !== 404) throw err;
+    }
+  }
+
+  const err = new Error("সব মডেল এখন ব্যস্ত।");
+  err.status = 503;
+  throw err;
 }
 
 // ---------- মেসেজ পাঠানো ----------
@@ -176,6 +249,8 @@ form.addEventListener("submit", async e => {
       }
       typing.innerHTML = formatText(partial);
       chatEl.scrollTop = chatEl.scrollHeight;
+    }, status => {
+      if (!gotText) typing.textContent = status;
     });
     typing.classList.remove("typing");
     typing.innerHTML = formatText(reply);
@@ -193,6 +268,10 @@ form.addEventListener("submit", async e => {
       hint = "\nAPI key ঠিক আছে কিনা দেখুন।";
     } else if (/quota|rate/i.test(err.message)) {
       hint = "\nফ্রি লিমিট শেষ, একটু পরে আবার চেষ্টা করুন।";
+    } else if (isBusyError(err)) {
+      hint = "\nGoogle-এর সার্ভারে এখন অনেক ভিড়। কয়েক মিনিট পর আবার চেষ্টা করুন।";
+    } else if (err.name === "AbortError") {
+      hint = "\n৪৫ সেকেন্ডেও উত্তর আসেনি। ইন্টারনেট দেখুন, বা একটু পরে আবার চেষ্টা করুন।";
     } else if (/fetch/i.test(err.message)) {
       hint = "\nইন্টারনেট কানেকশন দেখুন।";
     }
