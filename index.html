@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>আমার এজেন্ট</title>
+  <meta name="theme-color" content="#1e293b">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
   <script>
     // PIN থাকলে পেজ দেখানোর আগেই লক করে দাও
@@ -60,6 +64,14 @@
         <button id="setPinBtn" class="small-btn">PIN সেট করুন</button>
         <button id="removePinBtn" class="small-btn secondary">PIN বন্ধ করুন</button>
       </div>
+
+      <h3>💾 ব্যাকআপ</h3>
+      <p class="hint">চ্যাট, জরুরি কন্টাক্ট আর SMS-এর লেখা একটা ফাইলে সেভ হবে। (API key আর PIN ফাইলে যাবে না)</p>
+      <div class="pin-actions">
+        <button id="exportBtn" class="small-btn">ব্যাকআপ নিন</button>
+        <button id="importBtn" class="small-btn secondary">ফেরত আনুন</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
 
       <div class="modal-buttons">
         <button id="cancelSettings" class="secondary">বাতিল</button>
@@ -122,5 +134,6 @@
   <script src="app.js"></script>
   <script src="emergency.js"></script>
   <script src="lock.js"></script>
+  <script src="backup.js"></script>
 </body>
 </html>

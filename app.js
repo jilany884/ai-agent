@@ -97,6 +97,7 @@ async function askModel(model, onChunk) {
   });
 
   if (!res.ok) {
+    clearTimeout(timer);
     let msg = "অজানা সমস্যা";
     try {
       const data = await res.json();
@@ -145,6 +146,7 @@ async function askModel(model, onChunk) {
   } else {
     (await res.text()).split("\n").forEach(handleLine);
   }
+  clearTimeout(timer);
 
   return full.trim() || "(কোনো উত্তর আসেনি)";
 }
