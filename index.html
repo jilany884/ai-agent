@@ -31,6 +31,7 @@
 
   <form id="inputForm">
     <textarea id="userInput" rows="1" placeholder="এখানে লিখুন..."></textarea>
+    <button type="button" id="micBtn" class="hidden" title="বলে লিখুন">🎤</button>
     <button type="submit" id="sendBtn">➤</button>
   </form>
 
@@ -57,6 +58,14 @@
       <label>মডেলের নাম</label>
       <input type="text" id="modelInput">
       <p class="hint">key শুধু আপনার ফোনের এই ব্রাউজারে সেভ থাকবে।</p>
+
+      <h3>🎤 ভয়েস</h3>
+      <label>কথা বলার ভাষা</label>
+      <select id="voiceLang">
+        <option value="bn-BD">বাংলা</option>
+        <option value="en-US">English</option>
+      </select>
+      <label class="check"><input type="checkbox" id="autoSpeak"> উত্তর পড়ে শোনাও</label>
 
       <h3>🔒 অ্যাপ লক</h3>
       <p id="pinStatus" class="hint"></p>
@@ -135,5 +144,6 @@
   <script src="emergency.js"></script>
   <script src="lock.js"></script>
   <script src="backup.js"></script>
+  <script src="voice.js"></script>
 </body>
 </html>

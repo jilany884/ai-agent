@@ -257,6 +257,7 @@ form.addEventListener("submit", async e => {
     typing.classList.remove("typing");
     typing.innerHTML = formatText(reply);
     history.push({ role: "model", text: reply });
+    if (typeof speakReply === "function") speakReply(reply);
     save("history", history);
   } catch (err) {
     typing.remove();
